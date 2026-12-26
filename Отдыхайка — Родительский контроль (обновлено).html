@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Отдыхайка — Родительский контроль</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{background:#0e1626;color:#fff;min-height:100vh}
+  .screen{display:none;min-height:100vh;padding:20px 16px 90px}
+  .screen.active{display:block}
+  h1{font-size:26px;margin-bottom:4px}
+  .sub{color:#8fa3c0;font-size:13px;margin-bottom:16px}
+  .card{background:#182338;border-radius:16px;padding:16px;margin-bottom:12px}
+  .btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px;background:#2a3b5c;color:#fff}
+  .btn.green{background:#2fbf71}.btn.red{background:#e5484d}.btn.blue{background:#3b82f6}.btn.gray{background:#26324b;color:#9db0cc}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .app{background:#182338;border-radius:14px;padding:16px 10px;text-align:center;cursor:pointer;border:1px solid #22304d}
+  .app .ico{font-size:30px}.app .nm{font-size:13px;font-weight:600;margin-top:6px}.app .st{font-size:10px;color:#2fbf71;margin-top:3px}
+  .app.blocked{opacity:.45}.app.blocked .st{color:#e5484d}
+  .nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#101a2c;border-top:1px solid #22304d;z-index:50}
+  .nav button{flex:1;padding:12px 4px;background:none;border:none;color:#8fa3c0;font-size:11px;cursor:pointer}
+  .nav button b{display:block;font-size:18px}
+  .nav button.on{color:#2fbf71}
+  .clock{font-size:44px;font-weight:700;text-align:center;margin:8px 0 2px}
+  .date{text-align:center;color:#8fa3c0;font-size:13px;margin-bottom:14px}
+  .timer{font-size:30px;font-weight:700;text-align:center}
+  .muted{color:#8fa3c0;font-size:12px;text-align:center;margin-top:2px}
+  .banner{display:none;background:#5c1a1e;border:1px solid #e5484d;border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px}
+  .banner button{margin-top:8px;margin-bottom:0}
+  .tip-day{background:#1d2a45;border:1px solid #3b82f6;border-radius:14px;padding:14px;margin-bottom:12px;font-size:13px;line-height:1.45}
+  .tip-day b{color:#6aa5ff}
+  .bar-wrap{display:flex;align-items:flex-end;gap:8px;height:140px;margin:16px 0 6px}
+  .bar{flex:1;background:#2fbf71;border-radius:6px 6px 0 0;position:relative;min-height:3px}
+  .bar.over{background:#e5484d}
+  .bar span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:#8fa3c0}
+  .bar-lbl{display:flex;gap:8px}.bar-lbl div{flex:1;text-align:center;font-size:10px;color:#8fa3c0}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:18px auto}
+  .keypad button{padding:16px;font-size:20px;background:#1d2a45;border:none;border-radius:12px;color:#fff;cursor:pointer}
+  .keypad button:active{background:#2a3b5c}
+  .pins{display:flex;justify-content:center;gap:12px;margin-top:14px}
+  .pin-dot{width:14px;height:14px;border-radius:50%;background:#2a3b5c}.pin-dot.f{background:#fff}
+  .freeze{color:#e5484d;text-align:center;font-size:13px;min-height:18px;margin-top:8px}
+  .tips-list .card{border-left:3px solid #2fbf71}
+  .tips-list .card b{display:block;margin-bottom:4px;font-size:14px}
+  .tips-list .card{font-size:13px;color:#b9c8de;line-height:1.5}
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#e5484d;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:99;display:none}
+  input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3b5c;background:#0e1626;color:#fff;font-size:15px}
+  label{display:block;font-size:13px;color:#8fa3c0;margin:12px 0 4px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #22304d;font-size:14px}
+  .calc-disp{background:#0e1626;border-radius:12px;padding:18px;font-size:32px;text-align:right;min-height:70px;margin-bottom:14px;word-break:break-all}
+  .back{background:none;border:none;color:#8fa3c0;font-size:14px;cursor:pointer;margin-bottom:10px}
+  .center{text-align:center}
+  .big{font-size:56px;margin:10px 0}
+</style>
+</head>
+<body>
+
+<!-- ЗАСТАВКА -->
+<div id="scr-splash" class="screen active center" style="padding-top:60px">
+  <div style="font-size:64px">🌿</div>
+  <h1 style="margin-top:10px">Отдыхайка</h1>
+  <div class="sub">Родительский контроль · лаунчер</div>
+  <div class="card" style="max-width:340px;margin:30px auto 8px">
+    <div style="font-size:16px;font-weight:600;margin-bottom:6px">Кто вы?</div>
+    <button class="btn green" onclick="enterChild()">🧒 Я — ребёнок<small style="display:block;font-size:11px;font-weight:400;opacity:.8">Экранное время и приложения</small></button>
+    <button class="btn" onclick="show('scr-login')">👨‍👩‍👧 Я — родитель<small style="display:block;font-size:11px;font-weight:400;opacity:.8">Вход по PIN-коду</small></button>
+  </div>
+  <div class="sub" style="font-size:11px">PIN родителя по умолчанию: 1234</div>
+</div>
+
+<!-- ГЛАВНАЯ (ЛАУНЧЕР) -->
+<div id="scr-home" class="screen">
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="dateline"></div>
+  <div class="banner" id="lockBanner">🔒 <b>Заблокировано.</b> Доступны разрешённые приложения.
+    <button class="btn red" onclick="openLock()">Ввести PIN родителя</button>
+  </div>
+  <div class="card">
+    <div class="sub" style="margin-bottom:6px">Сегодняшняя сессия</div>
+    <div class="timer" id="sessTimer">00:00</div>
+    <div class="muted" id="remainLbl">Осталось: — · Лимит: —</div>
+    <button class="btn green" id="btnRun" onclick="toggleRun()">▶ Запустить</button>
+  </div>
+  <div class="tip-day" id="tipOfDay"></div>
+  <div class="sub" style="margin-bottom:8px">Приложения · Отдыхайка работает как лаунчер</div>
+  <div class="grid" id="appGrid"></div>
+</div>
+
+<!-- СТАТИСТИКА -->
+<div id="scr-stats" class="screen">
+  <h1>📊 Статистика</h1>
+  <div class="sub">Использование за последние 7 дней</div>
+  <div class="card">
+    <div class="bar-wrap" id="bars"></div>
+    <div class="bar-lbl" id="barlbls"></div>
+    <div class="muted" style="margin-top:10px">«Превышен» — день, когда суммарное время превысило дневной лимит.</div>
+  </div>
+</div>
+
+<!-- СОВЕТЫ -->
+<div id="scr-tips" class="screen">
+  <h1>💡 Советы и памятки</h1>
+  <div class="sub">Здоровое использование техники — простые правила</div>
+  <div class="tips-list">
+    <div class="card"><b>👁 Правило 20-20-20</b>Каждые 20 минут работы с экраном 20 секунд смотрите вдаль — на объект, который находится в 20 шагах от вас (около 6 метров). Глазам нужен отдых от близкой фокусировки.</div>
+    <div class="card"><b>🦟 Моргаём чаще</b>Глядя в экран, мы моргаем втрое реже — глаза пересыхают и болят. Вспоминайте моргать и делайте перерыв, если глаза почувствовали усталость.</div>
+    <div class="card"><b>📏 Держите расстояние</b>Телефон — не ближе 30 см от глаз, монитор — не ближе 50 см. Не читайте врасположку и не смотрите в экран лёжа на боку.</div>
+    <div class="card"><b>🪑 Осанка решает</b>Экран на уровне глаз, спина прямая, ноги на полу. Не «скрючивайтесь» над телефоном — шея и спина скажут спасибо.</div>
+    <div class="card"><b>💡 Свет важен</b>Пользуйтесь техникой при нормальном освещении: экран не должен быть ярче комнаты. Не сидите в телефоне в полной темноте — глаза сильно устают.</div>
+    <div class="card"><b>🚶 Двигайтесь каждый час</b>Раз в час вставайте, разомнитесь, походите 5 минут. Кровообращение и спина скажут спасибо, а мозг лучше сосредоточится.</div>
+    <div class="card"><b>😴 Экран и сон</b>Отложите гаджеты за час до сна: синий свет экрана мешает засыпанию. Лучше: книга, разговор, тихая музыка.</div>
+    <div class="card"><b>🌳 Больше улицы</b>2 часа на свежем воздухе каждый день — лучшая профилактика усталости глаз и близорукости у детей и подростков.</div>
+    <div class="card"><b>🍽 Не за едой</b>Не совмещайте еду и экран: мозг путает сигналы насыщения, и легко переесть. Дайте глазам и желудку каждый своё время.</div>
+    <div class="card"><b>🔋 Живое важнее</b>Списки дел, чтение, спорт, общение с друзьями вживую — то, от чего экран не должен отрывать. Техника — инструмент, а не жизнь.</div>
+    <div class="card"><b>🚦 Слушайте тело</b>Болят глаза, голова, шея — это сигналы. Сделайте паузу, не «досиживайте» до блока. Отдыхайка подскажет, а позаботиться о себе — задача каждого.</div>
+  </div>
+</div>
+
+<!-- ПАУЗА / ОТДЫХ -->
+<div id="scr-break" class="screen center" style="padding-top:60px">
+  <div class="big">☕</div>
+  <h1>Пора отдохнуть!</h1>
+  <div class="sub">Сделайте перерыв от экрана. Встаньте, потянитесь, посмотрите в окно.</div>
+  <div class="big" id="breakCnt">60</div>
+  <div class="muted">Перерыв закончится автоматически</div>
+</div>
+
+<!-- ЭКРАН БЛОКИРОВКИ -->
+<div id="scr-lock" class="screen center" style="padding-top:50px">
+  <div class="big">🔒</div>
+  <h1>Устройство заблокировано</h1>
+  <div class="sub" id="lockReason">Время экрана на сегодня исчерпано. Доступны разрешённые приложения.</div>
+  <div class="card" style="max-width:340px;margin:18px auto 0">
+    <div class="sub">Введите PIN родителя</div>
+    <div class="pins"><span class="pin-dot" id="pd0"></span><span class="pin-dot" id="pd1"></span><span class="pin-dot" id="pd2"></span><span class="pin-dot" id="pd3"></span></div>
+    <div class="keypad" id="lockPad"></div>
+    <div class="freeze" id="lockFreeze"></div>
+  </div>
+  <button class="btn gray" style="max-width:340px;margin:12px auto" onclick="goChild()">← Разрешённые приложения</button>
+</div>
+
+<!-- ВХОД РОДИТЕЛЯ -->
+<div id="scr-login" class="screen center" style="padding-top:50px">
+  <h1>🔑 Вход родителя</h1>
+  <div class="sub">Введите PIN-код</div>
+  <div class="card" style="max-width:340px;margin:0 auto">
+    <div class="pins"><span class="pin-dot" id="lp0"></span><span class="pin-dot" id="lp1"></span><span class="pin-dot" id="lp2"></span><span class="pin-dot" id="lp3"></span></div>
+    <div class="keypad" id="loginPad"></div>
+    <div class="freeze" id="loginFreeze"></div>
+    <button class="btn gray" onclick="show('scr-splash')">← Выйти</button>
+  </div>
+</div>
+
+<!-- ПАНЕЛЬ РОДИТЕЛЯ -->
+<div id="scr-parent" class="screen">
+  <h1>👨‍👩‍👧 Панель родителя</h1>
+  <div class="sub">Настройки контроля</div>
+
+  <div class="card">
+    <div class="sub" style="margin-bottom:4px">Настройки времени</div>
+    <label>Дневной лимит, минут</label><input type="number" id="inpLimit" min="5" step="5">
+    <label>Перерыв каждые, минут</label><input type="number" id="inpBreak" min="5" step="5">
+    <button class="btn green" onclick="saveTime()">Сохранить</button>
+    <button class="btn red" onclick="blockNow()">🔒 Заблокировать сейчас</button>
+    <button class="btn" onclick="extend(15)">+15 минут (снять блокировку)</button>
+  </div>
+
+  <div class="card">
+    <div class="sub" style="margin-bottom:4px">Разрешённые приложения (белый список)</div>
+    <div class="muted" style="text-align:left;margin-bottom:6px">Разрешённые работают, даже когда лимит исчерпан.</div>
+    <div id="wlList"></div>
+  </div>
+
+  <div class="card">
+    <div class="sub" style="margin-bottom:4px">Безопасность</div>
+    <label>Новый PIN-код (4 цифры)</label><input type="text" id="inpPin" maxlength="4" inputmode="numeric">
+    <button class="btn" onclick="savePin()">Сменить PIN</button>
+    <button class="btn gray" onclick="resetAll()">Сбросить всё (демо)</button>
+  </div>
+</div>
+
+<!-- КАЛЬКУЛЯТОР -->
+<div id="scr-calc" class="screen">
+  <button class="back" onclick="goChild()">← Назад</button>
+  <h1>🧮 Калькулятор</h1><br>
+  <div class="calc-disp" id="calcDisp">0</div>
+  <div class="keypad" style="max-width:320px">
+    <button onclick="cKey('7')">7</button><button onclick="cKey('8')">8</button><button onclick="cKey('9')">9</button>
+    <button onclick="cKey('4')">4</button><button onclick="cKey('5')">5</button><button onclick="cKey('6')">6</button>
+    <button onclick="cKey('1')">1</button><button onclick="cKey('2')">2</button><button onclick="cKey('3')">3</button>
+    <button onclick="cClear()">C</button><button onclick="cKey('0')">0</button><button onclick="cEq()">=</button>
+    <button onclick="cKey('+')">+</button><button onclick="cKey('-')">−</button><button onclick="cKey('×')">×</button>
+    <button onclick="cKey('÷')">÷</button><button onclick="cKey('.')">,</button><button onclick="cBack()">⌫</button>
+  </div>
+</div>
+
+<!-- ЗАМЕТКИ -->
+<div id="scr-notes" class="screen">
+  <button class="back" onclick="goChild()">← Назад</button>
+  <h1>📝 Заметки</h1><br>
+  <textarea id="notesArea" style="width:100%;min-height:220px;padding:12px;border-radius:10px;border:1px solid #2a3b5c;background:#0e1626;color:#fff;font-size:15px"></textarea>
+  <button class="btn green" onclick="saveNotes()">Сохранить</button>
+  <div class="muted" id="notesSaved" style="margin-top:8px"></div>
+</div>
+
+<div class="nav">
+  <button id="nv-home" onclick="goChild()"><b>🏠</b>Главная</button>
+  <button id="nv-stats" onclick="show('scr-stats')"><b>📊</b>Статистика</button>
+  <button id="nv-tips" onclick="show('scr-tips')"><b>💡</b>Советы</button>
+  <button id="nv-parent" onclick="parentEntry()"><b>🔑</b>Родитель</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- СОСТОЯНИЕ ----------
+const DEF = {limit:120, breakEvery:30, pin:'1234',
+  wl:{calc:true,notes:true,max:false,youtube:false,tiktok:false,vk:false,browser:false,music:false,tg:false,game:false},
+  usedSec:0, stats:{}, notes:''};
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('otdyhayka')||'{}')); }
+catch(e){ S = JSON.parse(JSON.stringify(DEF)); }
+S.wl = Object.assign({}, DEF.wl, S.wl);
+function save(){ localStorage.setItem('otdyhayka', JSON.stringify(S)); }
+
+// ---------- ПРИЛОЖЕНИЯ ----------
+const APPS = [
+  {id:'calc', ico:'🧮', nm:'Калькулятор'},
+  {id:'notes',ico:'📝', nm:'Заметки'},
+  {id:'max',  ico:'💬', nm:'MAX', url:'https://web.max.ru'},
+  {id:'youtube',ico:'▶️', nm:'YouTube', url:'https://www.youtube.com'},
+  {id:'tiktok',ico:'🎵', nm:'TikTok', url:'https://www.tiktok.com'},
+  {id:'vk',   ico:'🅥', nm:'ВКонтакте', url:'https://vk.com'},
+  {id:'browser',ico:'🌐', nm:'Браузер', url:'https://www.google.com'},
+  {id:'music',ico:'🎧', nm:'Музыка', url:'https://vk.com/audio'},
+  {id:'tg',   ico:'✈️', nm:'Мессенджер', url:'https://web.telegram.org'},
+  {id:'game', ico:'🎮', nm:'Игра', url:'https://yandex.ru/games'}
+];
+
+// ---------- СОВЕТЫ ДНЯ ----------
+const TIPS = [
+  'Правило 20-20-20: каждые 20 минут смотрите 20 секунд вдаль, на объект в 6 метрах от вас.',
+  'Моргайте чаще! В экран мы моргаем втрое реже, и глаза пересыхают.',
+  'Телефон держите не ближе 30 см от глаз — берегите зрение.',
+  'Раз в час вставайте и двигайтесь хотя бы 5 минут.',
+  'Не сидите в телефоне в полной темноте — яркий экран сильно утомляет глаза.',
+  'Отложите гаджеты за час до сна: синий свет мешает засыпанию.',
+  '2 часа на свежем воздухе в день — лучшая зарядка для глаз и всего тела.',
+  'Не смотрите в экран лёжа на боку — так глаза и шея устают быстрее.',
+  'Не ешьте за телефоном: мозг путает сигналы насыщения.',
+  'Болят глаза или голова? Сделайте паузу прямо сейчас, не «досиживайте».',
+  'Экран — инструмент, а не жизнь. У живого общения и спорта нет замены.'
+];
+
+// ---------- ЭКРАНЫ ----------
+let cur='scr-splash';
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  cur=id;
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('on'));
+  if(id==='scr-home') document.getElementById('nv-home').classList.add('on');
+  if(id==='scr-stats'){document.getElementById('nv-stats').classList.add('on'); renderStats();}
+  if(id==='scr-tips') document.getElementById('nv-tips').classList.add('on');
+  if(id==='scr-parent'){document.getElementById('nv-parent').classList.add('on'); renderParent();}
+  window.scrollTo(0,0);
+}
+function goChild(){
+  if(locked && lockMode==='full'){ openLock(); return; }
+  renderHome(); show('scr-home');
+}
+function enterChild(){ goChild(); }
+function parentEntry(){ show('scr-login'); loginBuf=''; drawLoginDots(); }
+
+// ---------- ЧАСЫ ----------
+setInterval(()=>{
+  const n=new Date();
+  document.getElementById('clock').textContent = String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('dateline').textContent = n.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+},1000);
+
+// ---------- СЕССИЯ ----------
+let locked=false, lockMode='full', running=false, timerId=null, breakShown=false;
+function today(){ return new Date().toISOString().slice(0,10); }
+if(S.usedSec!==undefined && S.stats===undefined) S.stats={};
+if(!S.stats) S.stats={};
+
+function tick(){
+  if(!running) return;
+  S.usedSec++;
+  if(S.usedSec % 60 === 0){ save(); }
+  if(S.breakEvery>0 && S.usedSec>0 && S.usedSec % (S.breakEvery*60) === 0){ startBreak(); return; }
+  const limitSec = S.limit*60;
+  if(S.usedSec >= limitSec){ S.usedSec=limitSec; locked=true; lockMode='full'; running=false; save(); openLock(); }
+  renderHome();
+}
+function toggleRun(){
+  if(locked){ openLock(); return; }
+  running=!running;
+  document.getElementById('btnRun').textContent = running? '⏸ Пауза':'▶ Запустить';
+  if(running){ timerId=setInterval(tick,1000); } else { clearInterval(timerId); save(); }
+}
+function startBreak(){
+  running=false; clearInterval(timerId);
+  document.getElementById('btnRun').textContent='▶ Запустить';
+  show('scr-break');
+  let c=60; document.getElementById('breakCnt').textContent=c;
+  const bi=setInterval(()=>{ c--; document.getElementById('breakCnt').textContent=c;
+    if(c<=0){ clearInterval(bi); goChild(); } },1000);
+}
+function blockNow(){ running=false; clearInterval(timerId); locked=true; lockMode='full'; save(); openLock(); }
+function extend(m){ S.usedSec=Math.max(0,S.usedSec-m*60); locked=false; lockMode='partial'; running=false; save(); goChild(); }
+function unlockPartial(){ locked=false; lockMode='partial'; save(); goChild(); }
+function unlockFull(){ locked=false; lockMode='full'; save(); goChild(); }
+
+// ---------- ГЛАВНЫЙ ЭКРАН ----------
+function renderHome(){
+  document.getElementById('lockBanner').style.display = (locked && lockMode==='partial')? 'block':'none';
+  const m=Math.floor(S.usedSec/60), s=S.usedSec%60;
+  document.getElementById('sessTimer').textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  const rem=Math.max(0,S.limit*60-S.usedSec);
+  document.getElementById('remainLbl').textContent = 'Осталось: '+Math.floor(rem/60)+' мин · Лимит: '+S.limit+' мин';
+  renderApps();
+}
+function renderApps(){
+  const g=document.getElementById('appGrid'); g.innerHTML='';
+  APPS.forEach(a=>{
+    const allowed=S.wl[a.id];
+    const d=document.createElement('div');
+    d.className='app'+(allowed?'':' blocked');
+    d.innerHTML='<div class="ico">'+a.ico+'</div><div class="nm">'+a.nm+'</div><div class="st">'+(allowed?(a.url?'открыть ↗':'работает'):'⛔ заблокировано')+'</div>';
+    d.onclick=()=>openApp(a);
+    g.appendChild(d);
+  });
+}
+function openApp(a){
+  if(!S.wl[a.id]){ toast('⛔ Заблокировано родительским контролем'); return; }
+  if(a.id==='calc'){
+    try{
+      window.location.href='intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_CALCULATOR;end';
+    }catch(e){}
+    setTimeout(()=>{ calcExpr=''; calcDisp('0'); show('scr-calc'); },1000);
+    return;
+  }
+  if(a.id==='notes'){ show('scr-notes'); return; }
+  if(a.url){ toast('Открываю '+a.nm+'…'); const lk=document.createElement('a'); lk.href=a.url; lk.target='_blank'; lk.rel='noopener noreferrer'; document.body.appendChild(lk); lk.click(); lk.remove(); }
+}
+
+// ---------- ТОСТ ----------
+let toastT;
+function toast(t){ const el=document.getElementById('toast'); el.textContent=t; el.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>el.style.display='none',2200); }
+
+// ---------- PIN / БЛОКИРОВКА ----------
+let pinBuf='', loginBuf='', failsLock=0, failsLogin=0, frozenUntil=0;
+const KEYS=['1','2','3','4','5','6','7','8','9','⌫','0','OK'];
+function buildPad(elId,handler){ const p=document.getElementById(elId); p.innerHTML=''; KEYS.forEach(k=>{ const b=document.createElement('button'); b.textContent=k; b.onclick=()=>handler(k); p.appendChild(b); }); }
+buildPad('lockPad',k=>pinKey(k,'lock'));
+buildPad('loginPad',k=>pinKey(k,'login'));
+function drawDots(prefix,n){ for(let i=0;i<4;i++){ document.getElementById(prefix+i).className='pin-dot'+(i<n?' f':''); } }
+function pinKey(k,who){
+  if(Date.now()<frozenUntil){ return; }
+  let buf = who==='lock'? pinBuf : loginBuf;
+  if(k==='⌫'){ buf=buf.slice(0,-1); }
+  else if(k==='OK'){
+    if(buf.length<4) return;
+    const st = who==='lock'? S.pin : S.pin;
+    if(buf===st){
+      if(who==='lock'){ failsLock=0; pinBuf=''; drawDots('pd',0); unlockFull(); toast('🔓 Разблокировано'); }
+      else { failsLogin=0; loginBuf=''; drawDots('lp',0); show('scr-parent'); }
+      return;
+    } else {
+      if(who==='lock'){ failsLock++; pinBuf=''; drawDots('pd',0); if(failsLock>=3){ startFreeze('lockFreeze'); failsLock=0; } }
+      else { failsLogin++; loginBuf=''; drawDots('lp',0); if(failsLogin>=3){ startFreeze('loginFreeze'); failsLogin=0; } }
+      return;
+    }
+  }
+  else if(buf.length<4){ buf+=k; }
+  if(who==='lock'){ pinBuf=buf; drawDots('pd',buf.length); } else { loginBuf=buf; drawDots('lp',buf.length); }
+}
+function startFreeze(elId){
+  frozenUntil=Date.now()+30000;
+  const el=document.getElementById(elId);
+  const f=setInterval(()=>{
+    const left=Math.ceil((frozenUntil-Date.now())/1000);
+    if(left<=0){ clearInterval(f); el.textContent=''; return; }
+    el.textContent='Слишком много попыток. Подождите '+left+' с';
+  },250);
+}
+function openLock(){
+  document.getElementById('lockReason').textContent = (lockMode==='partial')
+    ? 'Режим «только разрешённые приложения». Доступны разрешённые приложения.'
+    : 'Время экрана на сегодня исчерпано. Доступны разрешённые приложения.';
+  show('scr-lock');
+}
+
+// ---------- СТАТИСТИКА ----------
+function renderStats(){
+  const bars=document.getElementById('bars'), lbls=document.getElementById('barlbls');
+  bars.innerHTML=''; lbls.innerHTML='';
+  const names=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+  for(let i=6;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const key=d.toISOString().slice(0,10);
+    const mins=Math.min(240, S.stats[key]||0);
+    const over=(S.stats[key]||0)>S.limit;
+    const b=document.createElement('div');
+    b.className='bar'+(over?' over':'');
+    b.style.height=Math.max(3,(S.stats[key]||0)/S.limit*130)+'px';
+    b.innerHTML='<span>'+(S.stats[key]? Math.floor(S.stats[key])+'м':(over?'превышен':''))+'</span>';
+    bars.appendChild(b);
+    const l=document.createElement('div'); l.textContent=names[d.getDay()]; lbls.appendChild(l);
+  }
+}
+
+// ---------- ПАНЕЛЬ РОДИТЕЛЯ ----------
+function renderParent(){
+  document.getElementById('inpLimit').value=S.limit;
+  document.getElementById('inpBreak').value=S.breakEvery;
+  const wl=document.getElementById('wlList'); wl.innerHTML='';
+  APPS.forEach(a=>{
+    const r=document.createElement('div'); r.className='row';
+    r.innerHTML='<span>'+a.ico+' '+a.nm+'</span>';
+    const sw=document.createElement('div'); sw.style.cursor='pointer'; sw.style.fontSize='20px';
+    sw.textContent=S.wl[a.id]?'✅':'⛔';
+    sw.onclick=()=>{ S.wl[a.id]=!S.wl[a.id]; save(); renderParent(); renderApps(); };
+    r.appendChild(sw); wl.appendChild(r);
+  });
+}
+function saveTime(){
+  S.limit=Math.max(5,parseInt(document.getElementById('inpLimit').value)||120);
+  S.breakEvery=Math.max(5,parseInt(document.getElementById('inpBreak').value)||30);
+  save(); toast('Настройки сохранены');
+}
+function savePin(){
+  const v=document.getElementById('inpPin').value.trim();
+  if(/^\d{4}$/.test(v)){ S.pin=v; save(); document.getElementById('inpPin').value=''; toast('PIN изменён'); }
+  else toast('Введите ровно 4 цифры');
+}
+function resetAll(){
+  localStorage.removeItem('otdyhayka');
+  S=JSON.parse(JSON.stringify(DEF));
+  locked=false; lockMode='full'; running=false; clearInterval(timerId);
+  S.usedSec=0; save(); show('scr-splash');
+}
+
+// ---------- КАЛЬКУЛЯТОР ----------
+let calcExpr='';
+function calcDisp(v){ document.getElementById('calcDisp').textContent=v; }
+function cKey(k){
+  const ops='+−×÷';
+  if(ops.includes(k)&&ops.includes(k.replace('−','-'))){
+    if(calcExpr==='' ) return;
+    if(ops.includes(calcExpr.slice(-1))) calcExpr=calcExpr.slice(0,-1)+k; else calcExpr+=k;
+  } else if(k==='.'&&(calcExpr===''||ops.includes(calcExpr.slice(-1)))){ calcExpr+='0.'; }
+  else calcExpr+=k;
+  calcDisp(calcExpr||'0');
+}
+function cClear(){ calcExpr=''; calcDisp('0'); }
+function cBack(){ calcExpr=calcExpr.slice(0,-1); calcDisp(calcExpr||'0'); }
+function cEq(){
+  if(!calcExpr) return;
+  const r=evalExpr(calcExpr.replace(/−/g,'-'));
+  calcDisp(r===null||r===undefined?'Ошибка':(r==='div0'?'Ошибка':String(Math.round(r*1e10)/1e10)));
+  if(r!==null&&r!==undefined&&r!=='div0') calcExpr=String(r); else calcExpr='';
+}
+function evalExpr(s){
+  const t=s.match(/(\d+\.?\d*|[+\-×÷])/g);
+  if(!t) return null;
+  const a=[]; let i=0;
+  while(i<t.length){
+    const tok=t[i];
+    if(tok==='×'||tok==='÷'){
+      if(!a) return null;
+      const x=a.pop(); if(x===undefined||typeof x==='string'||i+1>=t.length) return null;
+      const y=parseFloat(t[i+1]);
+      if(tok==='×') a.push(x*y);
+      else { if(y===0) return 'div0'; a.push(x/y); }
+      i+=2;
+    } else if(tok==='+'||tok==='-'){ a.push(tok); i++; }
+    else { a.push(parseFloat(tok)); i++; }
+  }
+  if(a.length===0||typeof a[0]!=='number') return null;
+  let res=a[0]; i=1;
+  while(i<a.length){
+    if(typeof a[i]!=='string'||i+1>=a.length||typeof a[i+1]!=='number') return null;
+    res = a[i]==='+'? res+a[i+1] : res-a[i+1];
+    i+=2;
+  }
+  return res;
+}
+
+// ---------- ЗАМЕТКИ ----------
+document.getElementById('notesArea').value=S.notes||'';
+function saveNotes(){ S.notes=document.getElementById('notesArea').value; save(); document.getElementById('notesSaved').textContent='Сохранено ✓'; setTimeout(()=>document.getElementById('notesSaved').textContent='',1500); }
+
+// ---------- СОВЕТ ДНЯ ----------
+function tipOfDay(){
+  const start=new Date(new Date().getFullYear(),0,0);
+  const day=Math.floor((Date.now()-start)/864e5);
+  const t=TIPS[day%TIPS.length];
+  document.getElementById('tipOfDay').innerHTML='<b>💡 Совет дня:</b> '+t;
+}
+
+// ---------- СТАРТ ----------
+renderApps(); renderHome(); tipOfDay();
+</script>
+</body>
+</html>
